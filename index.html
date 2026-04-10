@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Para você 💖</title>
+
+<style>
+html,body{
+  margin:0;
+  padding:0;
+  overflow:hidden;
+  background:black;
+  font-family:Arial;
+  color:white;
+}
+
+/* CANVAS */
+canvas{
+  position:fixed;
+  width:100vw;
+  height:100vh;
+  pointer-events:none;
+  background: radial-gradient(circle, #2b0000, #000);
+}
+
+/* TEXTO */
+.bigText{
+  position:absolute;
+  top:40%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  font-size:90px;
+  opacity:0;
+  transition:0.8s;
+  text-align:center;
+}
+
+/* QUIZ */
+#quiz{
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  text-align:center;
+  z-index:10;
+}
+
+#finalMessage{
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  font-size:30px;
+  text-align:center;
+  z-index:10;
+}
+
+.hidden{display:none;}
+
+button{
+  padding:12px 22px;
+  border-radius:20px;
+  border:none;
+  background:white;
+  color:#ff4d6d;
+  margin:10px;
+  cursor:pointer;
+}
+
+input{
+  padding:12px;
+  margin:10px;
+  border-radius:10px;
+  border:none;
+  text-align:center;
+  width:200px;
+}
+
+/* 💘 FECHAMENTO */
+#closing{
+  position:fixed;
+  top:0;
+  left:0;
+  width:100vw;
+  height:100vh;
+  background:black;
+  z-index:9999;
+  clip-path: circle(0% at 50% 50%);
+}
+
+.closeAnim{
+  animation: closeAnim 2s forwards;
+}
+
+@keyframes closeAnim{
+  from{
+    clip-path: circle(0% at 50% 50%);
+  }
+  to{
+    clip-path: circle(150% at 50% 50%);
+  }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="heartCanvas"></canvas>
+
+<div id="quiz" class="hidden">
+  <h2 id="question"></h2>
+  <div id="answers"></div>
+
+  <div id="inputContainer" class="hidden">
+    <input type="number" placeholder="Digite o quanto... 💘">
+    <button onclick="next()">Confirmar</button>
+  </div>
+</div>
+
+<div id="finalMessage" class="hidden">
+  <h1>HMM... acho que você merece uns beijos 😏💋</h1>
+</div>
+
+<div id="closing"></div>
+
+<script>
+const canvas = document.getElementById("heartCanvas");
+const ctx = canvas.getContext("2d");
+
+/* TELA */
+function resize(){
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener("resize", resize);
+
+/* MOUSE */
+let mouse={x:-9999,y:-9999};
+
+window.addEventListener("mousemove", e=>{
+  mouse.x=e.x;
+  mouse.y=e.y;
+  interact();
+});
+
+window.addEventListener("touchmove", e=>{
+  mouse.x=e.touches[0].clientX;
+  mouse.y=e.touches[0].clientY;
+  interact();
+});
+
+/* TEXTO */
+const text=document.createElement("div");
+text.className="bigText";
+document.body.appendChild(text);
+
+const words=["EU","TE","AMO"];
+let i=0,count=0;
+
+/* CORAÇÃO */
+function heartShape(x,y){
+  return Math.pow(x*x+y*y-1,3)-x*x*y*y*y<=0;
+}
+
+let heartPoints=[];
+
+for(let x=-30;x<30;x++){
+  for(let y=-30;y<30;y++){
+    if(heartShape(x/15,y/15)){
+      heartPoints.push({
+        x:canvas.width/2+x*10,
+        y:canvas.height/2-y*10,
+        baseX:canvas.width/2+x*10,
+        baseY:canvas.height/2-y*10
+      });
+    }
+  }
+}
+
+/* DESENHO */
+function drawHeart(x,y,s,color){
+  ctx.beginPath();
+  ctx.moveTo(x,y);
+  ctx.bezierCurveTo(x,y-s,x-s,y-s,x-s,y);
+  ctx.bezierCurveTo(x-s,y+s,x,y+s*1.5,x,y+s*2);
+  ctx.bezierCurveTo(x,y+s*1.5,x+s,y+s,x+s,y);
+  ctx.bezierCurveTo(x+s,y-s,x,y-s,x,y);
+  ctx.fillStyle=color;
+  ctx.fill();
+}
+
+/* INTERAÇÃO TEXTO */
+function interact(){
+  count++;
+
+  if(count%40===0 && i<words.length){
+    text.innerText=words[i];
+    text.style.opacity=1;
+    setTimeout(()=>text.style.opacity=0,1200);
+    i++;
+
+    if(i===words.length){
+      setTimeout(finalText,1500);
+    }
+  }
+}
+
+function finalText(){
+  text.innerText="EU TE AMO";
+  text.style.opacity=1;
+  setTimeout(explode,2000);
+}
+
+/* PARTICULAS */
+let particles=[];
+let raining=false;
+
+const colors=["#ff4d6d","#ff9aa2","#ffc3a0","#ffdde1","#ff6f91"];
+
+/* ANIMAÇÃO */
+function animate(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  heartPoints.forEach(p=>{
+    let dx=mouse.x-p.x;
+    let dy=mouse.y-p.y;
+    let d=Math.sqrt(dx*dx+dy*dy);
+
+    if(d<100){
+      p.x-=dx*0.03;
+      p.y-=dy*0.03;
+    }else{
+      p.x+=(p.baseX-p.x)*0.03;
+      p.y+=(p.baseY-p.y)*0.03;
+    }
+
+    drawHeart(p.x,p.y,2,"#ff4d6d");
+  });
+
+  particles.forEach(p=>{
+    if(raining) p.vy+=0.08;
+
+    p.x+=p.vx;
+    p.y+=p.vy;
+
+    drawHeart(p.x,p.y,p.size,p.color);
+  });
+
+  if(raining && Math.random()<0.25){
+    particles.push({
+      x:Math.random()*canvas.width,
+      y:-10,
+      vx:0,
+      vy:Math.random()*1.5+1,
+      size:Math.random()*3+2,
+      color:colors[Math.floor(Math.random()*colors.length)]
+    });
+  }
+
+  if(raining && Math.random()<0.015){
+    firework();
+  }
+
+  requestAnimationFrame(animate);
+}
+animate();
+
+/* EXPLOSÃO */
+function explode(){
+  text.style.opacity=0;
+
+  for(let i=0;i<300;i++){
+    particles.push({
+      x:canvas.width/2,
+      y:canvas.height/2,
+      vx:(Math.random()-0.5)*8,
+      vy:(Math.random()-0.5)*8,
+      size:Math.random()*3+2,
+      color:"#ff4d6d"
+    });
+  }
+
+  setTimeout(()=>raining=true,800);
+  setTimeout(()=>document.getElementById("quiz").classList.remove("hidden"),1500);
+}
+
+/* FOGOS */
+function firework(){
+  let x=Math.random()*canvas.width;
+  let y=Math.random()*canvas.height*0.5;
+  let color=colors[Math.floor(Math.random()*colors.length)];
+
+  for(let i=0;i<80;i++){
+    particles.push({
+      x:x,
+      y:y,
+      vx:(Math.random()-0.5)*6,
+      vy:(Math.random()-0.5)*6,
+      size:Math.random()*3+2,
+      color:color
+    });
+  }
+}
+
+/* QUIZ */
+const questions=[
+  {q:"Você ficaria comigo mesmo eu sendo eu?",a:["Sim ❤️","Não 😢"]},
+  {q:"Viveria comigo pra sempre?",a:["Sim 💍","Não 😳"]},
+  {q:"Você me ama?",a:["Sim 💖","Não 😈"],fugir:true},
+  {q:"O quanto você me ama?",input:true}
+];
+
+let q=0;
+
+function loadQ(){
+  const cur=questions[q];
+  const qEl=document.getElementById("question");
+  const aEl=document.getElementById("answers");
+
+  qEl.innerText=cur.q;
+  aEl.innerHTML="";
+  document.getElementById("inputContainer").classList.add("hidden");
+
+  if(cur.input){
+    document.getElementById("inputContainer").classList.remove("hidden");
+    return;
+  }
+
+  cur.a.forEach(ans=>{
+    const b=document.createElement("button");
+    b.innerText=ans;
+
+    if(cur.fugir && ans.includes("Não")){
+      b.onmouseover=()=>move(b);
+      b.ontouchstart=()=>move(b);
+    }
+
+    b.onclick=next;
+    aEl.appendChild(b);
+  });
+}
+
+function move(b){
+  b.style.position="absolute";
+  b.style.left=Math.random()*window.innerWidth+"px";
+  b.style.top=Math.random()*window.innerHeight+"px";
+}
+
+function next(){
+  q++;
+
+  if(q<questions.length){
+    loadQ();
+  }else{
+    document.getElementById("quiz").classList.add("hidden");
+
+    setTimeout(()=>{
+      document.getElementById("finalMessage").classList.remove("hidden");
+    },1000);
+
+    setTimeout(()=>{
+      document.getElementById("closing").classList.add("closeAnim");
+    },3500);
+  }
+}
+
+loadQ();
+</script>
+
+</body>
+</html>
